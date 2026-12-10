@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GI Physiology Exam Practice</title>
-<meta name="description" content="Unofficial practice exam for GI physiology (204 NBME-style questions incl. every GI Question of the Day and the faculty sample questions): regulation & hormones, motility, gastric and pancreatic secretion, intestinal transport, carbohydrate/protein/lipid absorption, vitamins & minerals, liver, bile & bilirubin. Build full or short tests, see live strengths/weaknesses, progress saved in your browser.">
+<meta name="description" content="Unofficial practice exam for GI physiology (204 NBME-style questions incl. every GI Question of the Day and the faculty sample questions, plus all 72 GI Bowl questions as an optional set): regulation & hormones, motility, gastric and pancreatic secretion, intestinal transport, carbohydrate/protein/lipid absorption, vitamins & minerals, liver, bile & bilirubin. Build full or short tests, see live strengths/weaknesses, progress saved in your browser.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <style>
 :root{color-scheme:light;--bg:#f6f7f7;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e2e4e4;--accent:#1d5c7a;--accent2:#2a7aa0;--ok:#1f7a4d;--okbg:#e8f5ee;--bad:#b42318;--badbg:#fdecea;--warn:#b26b00;--warnbg:#fff4e0;--sel:#e7f0f5}
@@ -128,11 +128,15 @@ details summary{cursor:pointer;font-weight:600}
 <script src="q11.js"></script>
 <script src="q12.js"></script>
 <script src="q13.js"></script>
+<script src="b01.js"></script>
+<script src="b02.js"></script>
+<script src="b03.js"></script>
+<script src="b04.js"></script>
 <script>
 const QUESTIONS = window.QBANK;
 const STORE = 'gi-exam-practice-v1';
-const TOPIC_ORDER = ["GI Regulation & Hormones", "Motility & Enteric Nervous System", "Gastric Secretion & Mucosal Protection", "Pancreatic Secretion", "Intestinal Fluid & Electrolyte Transport", "Carbohydrate & Protein Absorption", "Lipid Digestion & Absorption", "Vitamins & Minerals", "Liver Structure, Blood Flow & Portal Hypertension", "Hepatic Metabolism & Synthetic Function", "Bile Acids, Bilirubin & Cholestasis"];
-const SHORT = {"GI Regulation & Hormones": "Regulation & hormones", "Motility & Enteric Nervous System": "Motility & ENS", "Gastric Secretion & Mucosal Protection": "Gastric secretion", "Pancreatic Secretion": "Pancreas", "Intestinal Fluid & Electrolyte Transport": "Fluid & electrolytes", "Carbohydrate & Protein Absorption": "Carbs & protein", "Lipid Digestion & Absorption": "Lipids", "Vitamins & Minerals": "Vitamins & minerals", "Liver Structure, Blood Flow & Portal Hypertension": "Liver blood flow & portal HTN", "Hepatic Metabolism & Synthetic Function": "Hepatic metabolism", "Bile Acids, Bilirubin & Cholestasis": "Bile & bilirubin"};
+const TOPIC_ORDER = ["GI Regulation & Hormones", "Motility & Enteric Nervous System", "Gastric Secretion & Mucosal Protection", "Pancreatic Secretion", "Intestinal Fluid & Electrolyte Transport", "Carbohydrate & Protein Absorption", "Lipid Digestion & Absorption", "Vitamins & Minerals", "Liver Structure, Blood Flow & Portal Hypertension", "Hepatic Metabolism & Synthetic Function", "Bile Acids, Bilirubin & Cholestasis", "Gut Immunity & Microbiome"];
+const SHORT = {"GI Regulation & Hormones": "Regulation & hormones", "Motility & Enteric Nervous System": "Motility & ENS", "Gastric Secretion & Mucosal Protection": "Gastric secretion", "Pancreatic Secretion": "Pancreas", "Intestinal Fluid & Electrolyte Transport": "Fluid & electrolytes", "Carbohydrate & Protein Absorption": "Carbs & protein", "Lipid Digestion & Absorption": "Lipids", "Vitamins & Minerals": "Vitamins & minerals", "Liver Structure, Blood Flow & Portal Hypertension": "Liver blood flow & portal HTN", "Hepatic Metabolism & Synthetic Function": "Hepatic metabolism", "Bile Acids, Bilirubin & Cholestasis": "Bile & bilirubin", "Gut Immunity & Microbiome": "Immunity & microbiome"};
 const byId = Object.fromEntries(QUESTIONS.map(q=>[q.id,q]));
 const app = document.getElementById('app');
 let DB = load();
@@ -186,12 +190,16 @@ function aggregate(ans,keyFn){
 }
 
 /* ---------- Home ---------- */
-const builder={size:20,topics:new Set(TOPIC_ORDER),pool:'all',order:'mixed',src:'all',name:''};
-const SET_NAME={qod:'Question of the Day',sample:'Faculty sample question',original:'Original'};
+const builder={size:20,topics:new Set(TOPIC_ORDER),pool:'all',order:'mixed',src:'all',bowl:'exclude',name:''};
+const SET_NAME={qod:'Question of the Day',sample:'Faculty sample question',bowl:'GI Bowl',original:'Original'};
 const setOf=q=>q.set||'original';
+const isBowl=q=>setOf(q)==='bowl';
+const NB=QUESTIONS.filter(q=>!isBowl(q)).length, NBOWL=QUESTIONS.length-NB;
+// GI Bowl questions are governed only by the GI Bowl toggle; the Source filter applies to everything else
+function srcOk(q){if(isBowl(q))return builder.bowl!=='exclude';if(builder.bowl==='only')return false;return builder.src==='all'||(builder.src==='course'?setOf(q)!=='original':setOf(q)==='original')}
 function poolIds(){
   const all=allAnswers();
-  return QUESTIONS.filter(q=>builder.topics.has(q.topic)).filter(q=>builder.src==='all'||(builder.src==='course'?setOf(q)!=='original':setOf(q)==='original')).filter(q=>{
+  return QUESTIONS.filter(q=>builder.topics.has(q.topic)).filter(srcOk).filter(q=>{
     const a=all[q.id];
     if(builder.pool==='unseen')return !a;
     if(builder.pool==='missed')return a&&(!a.correct||a.conf==='unsure');
@@ -208,7 +216,7 @@ function pickBalanced(ids,n){
 }
 function renderHome(){
   view='home';destroyCharts();
-  const counts={};QUESTIONS.forEach(q=>counts[q.topic]=(counts[q.topic]||0)+1);
+  const counts={};QUESTIONS.forEach(q=>{if(!isBowl(q))counts[q.topic]=(counts[q.topic]||0)+1});
   const sess=DB.list.map(id=>DB.sessions[id]);
   const open=sess.filter(s=>!s.done&&Object.keys(s.answers).length<s.order.length);
   const past=sess.filter(s=>!open.includes(s));
@@ -216,7 +224,7 @@ function renderHome(){
   const T=aggregate(all,q=>q.topic);
   app.innerHTML=`
   <h1>GI Physiology Exam Practice</h1>
-  <p class="sub">${QUESTIONS.length} NBME-style questions: every GI Question of the Day (${QUESTIONS.filter(q=>q.set==='qod').length}) and faculty sample question (${QUESTIONS.filter(q=>q.set==='sample').length}), mixed in with ${QUESTIONS.filter(q=>setOf(q)==='original').length} original questions in the same style covering every lecture, workshop and the concepts behind the GI Bowl. Take the full practice exam or build shorter tests. Your strengths/weaknesses report is available at any point, even mid-test, and everything saves automatically.</p>
+  <p class="sub">${NB} NBME-style questions: every GI Question of the Day (${QUESTIONS.filter(q=>q.set==='qod').length}) and faculty sample question (${QUESTIONS.filter(q=>q.set==='sample').length}), mixed in with ${QUESTIONS.filter(q=>setOf(q)==='original').length} original questions in the same style covering every lecture, workshop and the concepts behind the GI Bowl. You can also add the ${NBOWL} official GI Bowl questions (2011–2015) or drill them on their own. Take the full practice exam or build shorter tests. Your strengths/weaknesses report is available at any point, even mid-test, and everything saves automatically.</p>
   ${open.length?`<div class="card"><h2>Continue where you left off</h2>${open.map(s=>sessRow(s,true)).join('')}</div>`:''}
   <div class="card">
     <h2>Start a test</h2>
@@ -229,6 +237,9 @@ function renderHome(){
     <div class="seg" id="pools"><button data-v="all">All questions</button><button data-v="unseen">Not yet answered</button><button data-v="missed">Missed or unsure before</button><button data-v="flagged">Flagged ★</button></div>
     <div class="lab">Source</div>
     <div class="seg" id="srcs"><button data-v="all">All</button><button data-v="course">Course questions only (QOD + sample)</button><button data-v="original">Original only</button></div>
+    <div class="lab">GI Bowl questions <span style="text-transform:none;letter-spacing:0;font-weight:400">(${NBOWL} official items, 2011–2015)</span></div>
+    <div class="seg" id="bowls"><button data-v="exclude">Don't include</button><button data-v="include">Include</button><button data-v="only">GI Bowl only</button></div>
+    <p class="note" style="margin:6px 0 0">Faculty said GI Bowl items won't be reused on this year's exam, so they are off by default. They are kept with their official answer keys; where a key disagrees with the 2026 slides, the explanation starts with a Heads-up.</p>
     <div class="lab">Order</div>
     <div class="seg" id="orders"><button data-v="mixed">Mixed topics (exam-like)</button><button data-v="grouped">Grouped by topic</button></div>
     <div class="row" style="margin-top:16px">
@@ -241,8 +252,8 @@ function renderHome(){
   <div class="card">
     <div class="row"><h2 style="margin:0">Overall performance</h2><span class="spacer"></span>${allIds.length?'<button class="primary" onclick="openReport(\'all\')">📊 Full report (all tests)</button>':''}</div>
     ${allIds.length?`<p class="note" style="margin:6px 0 12px">${allIds.length} of ${QUESTIONS.length} questions answered at least once · ${Math.round(allRight/allIds.length*100)}% correct on your latest attempt at each.</p>
-    <div class="minibars">${TOPIC_ORDER.map(t=>{const o=T[t];if(!o)return `<span>${esc(SHORT[t])}</span><div class="mb"></div><span class="note">not started</span>`;const m=mastery(o);
-      return `<span>${esc(SHORT[t])}</span><div class="mb"><i style="width:${Math.round(m*100)}%;background:${bandColor(m)}"></i></div><span>${o.c}/${o.n} <span class="note">(${counts[t]})</span></span>`}).join('')}</div>`
+    <div class="minibars">${TOPIC_ORDER.filter(t=>counts[t]||T[t]).map(t=>{const o=T[t];if(!o)return `<span>${esc(SHORT[t])}</span><div class="mb"></div><span class="note">not started</span>`;const m=mastery(o);
+      return `<span>${esc(SHORT[t])}</span><div class="mb"><i style="width:${Math.round(m*100)}%;background:${bandColor(m)}"></i></div><span>${o.c}/${o.n} <span class="note">(${counts[t]||0})</span></span>`}).join('')}</div>`
     :'<p class="note" style="margin:6px 0 0">Answer a few questions and your strengths and weaknesses will show up here.</p>'}
   </div>
   ${past.length?`<div class="card"><h2>Finished tests</h2>${past.map(s=>sessRow(s,false)).join('')}</div>`:''}
@@ -254,7 +265,7 @@ function renderHome(){
     • <b>📊 Performance</b> (top of every question) shows your live report for the current test without ending it. The topic strip under it updates after every answer.<br>
     • Everything saves automatically in this browser after every click, so you can close the tab and resume later. Each person's progress stays on their own computer.<br>
     • <b>Save &amp; exit</b> any time. Unfinished tests appear under <b>Continue where you left off</b>, where <b>📊 Report</b> shows your strengths and weaknesses so far without resuming.<br>
-    • Questions tagged <b>Question of the Day</b> or <b>Faculty sample question</b> come straight from the course; everything else is original, written from the lectures, workshops and GI Bowl concepts (GI Bowl items themselves are not reused).<br>
+    • Questions tagged <b>Question of the Day</b> or <b>Faculty sample question</b> come straight from the course; everything else is original, written from the lectures, workshops and GI Bowl concepts. The official <b>GI Bowl</b> questions are a separate, optional set: turn them on under <b>GI Bowl questions</b> or take them on their own.<br>
     <div class="row" style="margin-top:10px"><button class="sm" id="exp">⬇ Export my progress</button><button class="sm" id="imp">⬆ Import progress</button><input type="file" id="impf" accept="application/json" class="hidden"><span class="spacer"></span><button class="sm danger" id="reset">Erase all progress</button></div>
     <div style="margin-top:6px">Use export/import to move your progress to another computer or browser.</div>
   </div>
@@ -265,7 +276,10 @@ function renderHome(){
     document.querySelectorAll('#pools button').forEach(b=>b.classList.toggle('on',builder.pool===b.dataset.v));
     document.querySelectorAll('#orders button').forEach(b=>b.classList.toggle('on',builder.order===b.dataset.v));
     document.querySelectorAll('#srcs button').forEach(b=>b.classList.toggle('on',builder.src===b.dataset.v));
-    document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',builder.topics.has(c.dataset.t)));
+    document.querySelectorAll('#bowls button').forEach(b=>b.classList.toggle('on',builder.bowl===b.dataset.v));
+    document.getElementById('srcs').style.opacity=builder.bowl==='only'?.45:1;
+    const pc={};QUESTIONS.filter(srcOk).forEach(q=>pc[q.topic]=(pc[q.topic]||0)+1);
+    document.querySelectorAll('.chip').forEach(c=>{c.classList.toggle('on',builder.topics.has(c.dataset.t));c.querySelector('small').textContent=pc[c.dataset.t]||0;c.style.opacity=pc[c.dataset.t]?1:.5});
     const avail=poolIds().length,n=builder.size==='all'?avail:Math.min(builder.size,avail);
     document.getElementById('nsel').textContent=avail?`${n} question${n===1?'':'s'}${n<(builder.size==='all'?avail:builder.size)?' (all available)':''} · ${avail} in pool`:'No questions match';
     const go=document.getElementById('go');go.disabled=!n;go.textContent=n?`Start ${n}-question test`:'Start';
@@ -275,17 +289,18 @@ function renderHome(){
   document.querySelectorAll('#pools button').forEach(b=>b.onclick=()=>{builder.pool=b.dataset.v;paint()});
   document.querySelectorAll('#orders button').forEach(b=>b.onclick=()=>{builder.order=b.dataset.v;paint()});
   document.querySelectorAll('#srcs button').forEach(b=>b.onclick=()=>{builder.src=b.dataset.v;paint()});
+  document.querySelectorAll('#bowls button').forEach(b=>b.onclick=()=>{builder.bowl=b.dataset.v;paint()});
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const t=c.dataset.t;builder.topics.has(t)?builder.topics.delete(t):builder.topics.add(t);paint()});
   document.getElementById('tall').onclick=()=>{builder.topics=new Set(TOPIC_ORDER);paint()};
   document.getElementById('tnone').onclick=()=>{builder.topics=new Set();paint()};
   document.getElementById('tname').oninput=e=>builder.name=e.target.value;
   document.getElementById('go').onclick=()=>{
-    const ids=poolIds(),full=builder.size==='all'&&builder.pool==='all'&&builder.src==='all'&&builder.topics.size===TOPIC_ORDER.length;
+    const ids=poolIds(),full=builder.size==='all'&&builder.pool==='all'&&builder.src==='all'&&builder.bowl==='exclude'&&builder.topics.size===TOPIC_ORDER.length;
     let pick=builder.size==='all'?shuffle(ids):pickBalanced(ids,builder.size);
     pick=builder.order==='mixed'?shuffle(pick):TOPIC_ORDER.flatMap(t=>pick.filter(i=>byId[i].topic===t));
     const tl=builder.topics.size===TOPIC_ORDER.length?'all topics':[...builder.topics].map(t=>SHORT[t]).join(', ');
-    const poolName={all:'',unseen:' · unseen',missed:' · missed/unsure',flagged:' · flagged'}[builder.pool]+({all:'',course:' · course Qs',original:' · originals'}[builder.src]);
-    const name=builder.name.trim()||(full?'Full practice exam':`${pick.length}-question test · ${tl}${poolName}`);
+    const poolName={all:'',unseen:' · unseen',missed:' · missed/unsure',flagged:' · flagged'}[builder.pool]+(builder.bowl==='only'?'':{all:'',course:' · course Qs',original:' · originals'}[builder.src])+{exclude:'',include:' · +GI Bowl',only:' · GI Bowl only'}[builder.bowl];
+    const name=builder.name.trim()||(full?'Full practice exam':builder.bowl==='only'&&builder.size==='all'&&builder.pool==='all'&&builder.topics.size===TOPIC_ORDER.length?'All GI Bowl questions':`${pick.length}-question test · ${tl}${poolName}`);
     builder.name='';startSession(pick,name);
   };
   paint();
@@ -511,7 +526,7 @@ function openReport(scope){
     ${TOPIC_ORDER.filter(t=>scopeCount[t]).map(t=>{const o=T[t];if(!o)return `<tr><td>${esc(t)}</td><td class="note">0/${scopeCount[t]} answered</td><td></td><td></td><td><span class="pill n">Not started</span></td></tr>`;
       const m=mastery(o),b=band(m);return `<tr><td>${esc(t)}</td><td>${o.c}/${o.n}${o.n<scopeCount[t]?` <span class="note">of ${scopeCount[t]}</span>`:''}</td><td>${o.shaky}</td><td>${Math.round(m*100)}%</td><td><span class="pill ${b[0]}">${b[1]}</span></td></tr>`}).join('')}
   </table></div>
-  ${(()=>{const SS=aggregate(ans,q=>setOf(q));const rows=['qod','sample','original'].filter(k=>SS[k]);return rows.length>1?`<div class="card"><h2>By question source</h2><table><tr><th>Source</th><th>Correct</th><th>Accuracy</th></tr>${rows.map(k=>`<tr><td>${SET_NAME[k]==='Original'?'Original practice questions':SET_NAME[k]+'s'}</td><td>${SS[k].c}/${SS[k].n}</td><td>${Math.round(SS[k].c/SS[k].n*100)}%</td></tr>`).join('')}</table></div>`:''})()}
+  ${(()=>{const SS=aggregate(ans,q=>setOf(q));const rows=['qod','sample','bowl','original'].filter(k=>SS[k]);return rows.length>1?`<div class="card"><h2>By question source</h2><table><tr><th>Source</th><th>Correct</th><th>Accuracy</th></tr>${rows.map(k=>`<tr><td>${k==='original'?'Original practice questions':k==='bowl'?'GI Bowl questions':SET_NAME[k]+'s'}</td><td>${SS[k].c}/${SS[k].n}</td><td>${Math.round(SS[k].c/SS[k].n*100)}%</td></tr>`).join('')}</table></div>`:''})()}
   <div class="card"><h2>By subtopic</h2><div class="chartbox" id="c2box"><canvas id="c2"></canvas></div></div>
   ${isAll&&sessRows.length?`<div class="card"><h2>Tests taken</h2><table><tr><th>Test</th><th>Date</th><th>Answered</th><th>Score</th><th></th></tr>${sessRows.map(x=>{const k=Object.keys(x.answers),r=k.filter(i=>x.answers[i].correct).length;
     return `<tr><td>${esc(x.name)}</td><td class="note">${fmtDate(x.created)}</td><td>${k.length}/${x.order.length}</td><td>${Math.round(r/k.length*100)}%</td><td><button class="sm" onclick="openReport('${x.id}')">Report</button></td></tr>`}).join('')}</table></div>`:''}
@@ -557,7 +572,7 @@ function openReport(scope){
   const rm=document.getElementById('rmBtn');if(rm)rm.onclick=()=>{const m=shuffle(ids.filter(i=>!ans[i].correct));startSession(m,`Retry missed (${m.length}) · from ${isAll?'all tests':s.name}`)};
   document.getElementById('rwBtn').onclick=()=>{
     const weak=topics.filter(t=>mastery(T[t])<0.7);if(!weak.length){alert('No topics under 70% mastery. Nice work!');return}
-    const pool=QUESTIONS.filter(q=>weak.includes(q.topic)).map(q=>q.id);
+    const withBowl=ids.some(i=>isBowl(byId[i]));const pool=QUESTIONS.filter(q=>weak.includes(q.topic)&&(withBowl||!isBowl(q))).map(q=>q.id);
     if(!confirm('Start a new test with all '+pool.length+' questions from: '+weak.map(t=>SHORT[t]).join(', ')+'?'))return;
     startSession(shuffle(pool),'Weak topics · '+weak.map(t=>SHORT[t]).join(', '))};
   window.scrollTo(0,0);
